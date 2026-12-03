@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-03
+
 ### Added
 
 - `ZBValidateOptions::await_domain_info` (`Option<bool>`): sent as `await=true|false` only when set, on `GET` and the `POST` form, and never on `/validatebatch`. It only takes effect with `domain_info: Some(true)` and can add up to about 30 seconds; keep the HTTP timeout at 60 seconds or more (the default is 120).
@@ -223,7 +225,8 @@ No library code changes from 2.1.2; only the crate version changed.
 
 - Initial client for validation, credits, activity, and bulk file calls.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-rust-api/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.1.0...v5.0.0
 [4.1.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.0.1...v4.1.0
 [4.0.1]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v3.0.0...v4.0.0
