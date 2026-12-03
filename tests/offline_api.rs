@@ -21,6 +21,17 @@ use zero_bounce::api::inbox_placement::{
 use zero_bounce::utility::{ZBError, BULK_URI};
 use zero_bounce::{ApiBaseUrl, ZeroBounce};
 
+/// `ZBValidateOptions` is `#[non_exhaustive]`: an external crate builds it from
+/// `Default` and assigns fields, which this macro does.
+macro_rules! opts {
+    ($($field:ident : $value:expr),* $(,)?) => {{
+        let mut options = ZBValidateOptions::default();
+        $(options.$field = $value;)*
+        options
+    }};
+}
+
+
 struct Recorded {
     method: String,
     path: String,
@@ -716,10 +727,9 @@ fn credits_validate_and_batch_use_the_main_api() {
     );
     assert_eq!(request.api_key, "credits-key");
 
-    let options = ZBValidateOptions {
+    let options = opts! {
         activity_data: Some(false),
         verify_plus: Some(true),
-        ..Default::default()
     };
     let response = zb
         .validate_email_with_options("person@example.com", "", &options)
@@ -742,10 +752,9 @@ fn credits_validate_and_batch_use_the_main_api() {
     assert!(!request.fields.contains_key("timeout"));
     assert!(!request.fields.contains_key("ip_address"));
 
-    let posted = ZBValidateOptions {
+    let posted = opts! {
         use_post: true,
         timeout: Some(15),
-        ..Default::default()
     };
     zb.validate_email_with_options("person@example.com", "203.0.113.5", &posted)
         .unwrap();
@@ -782,11 +791,10 @@ fn credits_validate_and_batch_use_the_main_api() {
         .contains("a@example.com"));
     assert!(!request.fields.contains_key("timeout"));
 
-    let batch_options = ZBValidateOptions {
+    let batch_options = opts! {
         timeout: Some(30),
         activity_data: Some(false),
         verify_plus: Some(true),
-        ..Default::default()
     };
     zb.batch_validate_with_options(
         vec![("a@example.com".into(), String::new())],
@@ -1467,18 +1475,16 @@ fn invalid_arguments_are_rejected_before_a_request() {
     assert_eq!(fake.len(), 0);
 
     let zb = client(port, "keyed");
-    let bad = ZBValidateOptions {
+    let bad = opts! {
         timeout: Some(2),
-        ..Default::default()
     };
     assert!(zb
         .validate_email_with_options("a@example.com", "", &bad)
         .unwrap_err()
         .to_string()
         .contains("timeout"));
-    let batch = ZBValidateOptions {
+    let batch = opts! {
         timeout: Some(9),
-        ..Default::default()
     };
     assert!(zb
         .batch_validate_with_options(vec![("a@example.com".into(), String::new())], &batch)
@@ -1615,13 +1621,13 @@ fn validate_sends_the_new_options_only_when_set() {
     zb.validate_email("a@example.com").unwrap();
     let request = only(&fake);
     assert!(!request.fields.contains_key("domain_info"));
+    assert!(!request.fields.contains_key("await"));
     assert!(!request.fields.contains_key("greylist_processing"));
     assert!(!request.fields.contains_key("callback_url"));
 
-    let options = ZBValidateOptions {
+    let options = opts! {
         domain_info: Some(true),
         greylist_processing: Some(false),
-        ..Default::default()
     };
     zb.validate_email_with_options("a@example.com", "", &options)
         .unwrap();
@@ -1635,11 +1641,10 @@ fn validate_sends_the_new_options_only_when_set() {
         Some("false")
     );
 
-    let options = ZBValidateOptions {
+    let options = opts! {
         greylist_processing: Some(true),
         callback_url: Some("https://example.com/cb".to_string()),
         use_post: true,
-        ..Default::default()
     };
     zb.validate_email_with_options("a@example.com", "", &options)
         .unwrap();
@@ -1649,6 +1654,92 @@ fn validate_sends_the_new_options_only_when_set() {
         request.fields.get("callback_url").map(String::as_str),
         Some("https://example.com/cb")
     );
+    assert!(!request.fields.contains_key("await"));
+}
+
+/// `await` is sent only when set, as `true` or `false`, on GET and on the POST form,
+/// and never on `/validatebatch`.
+#[test]
+fn validate_sends_await_only_when_set_on_get_and_post_and_never_on_batch() {
+    let (port, fake) = start_fake();
+    let zb = client(port, "parity-key");
+
+    for use_post in [false, true] {
+        let method = if use_post { "POST" } else { "GET" };
+        let unset = opts! { use_post: use_post };
+        zb.validate_email_with_options("a@example.com", "", &unset).unwrap();
+        let request = only(&fake);
+        assert_eq!(request.method, method);
+        assert!(!request.fields.contains_key("await"), "{method} unset");
+
+        for (value, wire) in [(true, "true"), (false, "false")] {
+            let options = opts! {
+                domain_info: Some(true),
+                await_domain_info: Some(value),
+                use_post: use_post,
+            };
+            zb.validate_email_with_options("a@example.com", "", &options).unwrap();
+            let request = only(&fake);
+            assert_eq!(request.method, method);
+            assert_eq!(request.fields.get("await").map(String::as_str), Some(wire), "{method} {wire}");
+            assert_eq!(request.fields.get("domain_info").map(String::as_str), Some("true"));
+        }
+    }
+
+    let options = opts! {
+        domain_info: Some(true),
+        await_domain_info: Some(true),
+    };
+    zb.batch_validate_with_options(vec![("a@example.com".into(), String::new())], &options)
+        .unwrap();
+    let request = only(&fake);
+    assert!(request.path.contains("/validatebatch"), "{}", request.path);
+    assert!(!request.fields.contains_key("await"));
+    assert!(!request.fields.contains_key("domain_info"));
+    assert!(!request.fields.get("email_batch").unwrap().contains("await"));
+}
+
+/// `domain_detected_services`: the full object, empty lists, null and absent.
+#[test]
+fn validate_parses_domain_detected_services() {
+    use zero_bounce::utility::structures::validation::ZBValidation;
+    let head = r#""address":"a@example.com","status":"valid","sub_status":"","free_email":false,"processed_at":"2026-12-03 17:54:06.369""#;
+    let parse = |tail: &str| -> Result<ZBValidation, serde_json::Error> {
+        serde_json::from_str(&format!("{{{head}{tail}}}"))
+    };
+
+    let full = parse(r#","domain_website_exists":"true","domain_registrant_company_name":"not_found","domain_detected_services":{"integrations":[{"name":"Stripe","key":"stripe","category":"Developer & Cloud"}],"services":[{"name":"Zendesk","key":"zendesk","category":"Email & Messaging"},{"name":"Miro","key":"miro","category":"Productivity & Collaboration"}]}"#).unwrap();
+    let detected = full.domain_detected_services.as_ref().expect("object");
+    assert_eq!(detected.integrations.len(), 1);
+    assert_eq!(detected.integrations[0].name, "Stripe");
+    assert_eq!(detected.integrations[0].key, "stripe");
+    assert_eq!(detected.integrations[0].category, "Developer & Cloud");
+    assert_eq!(detected.services.len(), 2);
+    assert_eq!(detected.services[1].key, "miro");
+    assert!(format!("{full:?}").contains("Zendesk"));
+
+    let empty = parse(r#","domain_detected_services":{"integrations":[],"services":[]}"#).unwrap();
+    let detected = empty.domain_detected_services.expect("empty object is Some");
+    assert!(detected.integrations.is_empty() && detected.services.is_empty());
+
+    assert!(parse(r#","domain_detected_services":null"#).unwrap().domain_detected_services.is_none());
+    assert!(parse("").unwrap().domain_detected_services.is_none());
+
+    for bad in [
+        r#""x""#,
+        "5",
+        r#"{"integrations":"x"}"#,
+        r#"{"services":{"name":"a"}}"#,
+        r#"{"services":[5]}"#,
+        r#"{"services":[{"name":5}]}"#,
+        r#"{"integrations":[{"key":true}]}"#,
+        r#"{"integrations":[{"category":[]}]}"#,
+    ] {
+        assert!(
+            parse(&format!(r#","domain_detected_services":{bad}"#)).is_err(),
+            "wrong type accepted: {bad}"
+        );
+    }
 }
 
 #[test]
@@ -1656,19 +1747,17 @@ fn callback_url_without_greylist_processing_sends_no_request() {
     let (port, fake) = start_fake();
     let zb = client(port, "parity-key");
 
-    let options = ZBValidateOptions {
+    let options = opts! {
         callback_url: Some("https://example.com/cb".to_string()),
-        ..Default::default()
     };
     let error = zb
         .validate_email_with_options("a@example.com", "", &options)
         .unwrap_err();
     assert!(error.to_string().contains("greylist_processing"));
 
-    let blank = ZBValidateOptions {
+    let blank = opts! {
         greylist_processing: Some(true),
         callback_url: Some("   ".to_string()),
-        ..Default::default()
     };
     let error = zb
         .validate_email_with_options("a@example.com", "", &blank)
@@ -2028,9 +2117,8 @@ fn sweep_every_request_method(
         first_name_column: Some(2),
         ..Default::default()
     };
-    let post = ZBValidateOptions {
+    let post = opts! {
         use_post: true,
-        ..Default::default()
     };
     let done = "https://example.com/done";
 
@@ -3291,7 +3379,7 @@ fn calls_returning(group: &str, zb: &ZeroBounce) -> Vec<(&'static str, Result<St
     fn debug<T: std::fmt::Debug>(result: Result<T, ZBError>) -> Result<String, ZBError> {
         result.map(|value| format!("{value:?}"))
     }
-    let post = ZBValidateOptions { use_post: true, ..Default::default() };
+    let post = opts! { use_post: true, };
     let file = ZBFile::from_content(b"email\na@example.com\n".to_vec());
     let batch = || vec![("a@example.com".to_string(), String::new())];
     match group {

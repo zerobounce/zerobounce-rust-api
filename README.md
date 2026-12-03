@@ -87,21 +87,29 @@ use zero_bounce::ZeroBounce;
 
 let zb = ZeroBounce::new("<YOUR_API_KEY>");
 
-let options = ZBValidateOptions {
-    // domain_info adds domain_website_exists and domain_registrant_company_name.
-    domain_info: Some(true),
-    // greylist_processing re-runs a greylisted address instead of returning unknown.
-    greylist_processing: Some(true),
-    // callback_url is only allowed together with greylist_processing: Some(true).
-    callback_url: Some("https://example.com/zerobounce-callback".to_string()),
-    ..Default::default()
-};
+// ZBValidateOptions is #[non_exhaustive]: start from Default and assign fields.
+let mut options = ZBValidateOptions::default();
+// domain_info adds domain_website_exists ("true", "false" or "unchecked"),
+// domain_registrant_company_name ("not_found" or "unchecked") and domain_detected_services.
+options.domain_info = Some(true);
+// await_domain_info waits for the domain lookup (only with domain_info; up to about 30 s
+// more, so keep the HTTP timeout at 60 s or more). Sent as await=true on a single validate only.
+options.await_domain_info = Some(true);
+// greylist_processing re-runs a greylisted address instead of returning unknown.
+options.greylist_processing = Some(true);
+// callback_url is only allowed together with greylist_processing: Some(true).
+options.callback_url = Some("https://example.com/zerobounce-callback".to_string());
 
 let validation = zb.validate_email_with_options("someone@example.com", "", &options)?;
 
 // While the greylist retry is still running the API returns a message instead
 // of a result; validate again in about 30 minutes to pick it up.
 println!("{:?} {:?}", validation.message, validation.domain_website_exists);
+if let Some(detected) = &validation.domain_detected_services {
+    for service in detected.integrations.iter().chain(&detected.services) {
+        println!("{} ({}): {}", service.name, service.key, service.category);
+    }
+}
 ```
 
 ## Inbox Placement Tester
@@ -537,7 +545,9 @@ println!("Sub status: {:?}", validation.sub_status);
 - `region`: Region associated with the email (if available)
 - `city`: City associated with the email (if available)
 - `zipcode`: Zipcode associated with the email (if available)
-- `domain_website_exists`, `domain_registrant_company_name`: With the `domain_info` option
+- `domain_website_exists`: With the `domain_info` option: `"true"`, `"false"` or `"unchecked"`
+- `domain_registrant_company_name`: With the `domain_info` option: the registrant company, `"not_found"` or `"unchecked"`
+- `domain_detected_services`: `Option<DomainDetectedServices>` with `integrations` and `services`, each a list of `DetectedService` (`name`, `key`, `category`). With `domain_info`; add `await_domain_info` to wait for the lookup
 - `message`: Set instead of a result while greylist processing is still running
 - `processed_at`: Timestamp when the validation was processed
 

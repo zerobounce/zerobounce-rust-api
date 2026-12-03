@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ZBValidateOptions::await_domain_info` (`Option<bool>`): sent as `await=true|false` only when set, on `GET` and the `POST` form, and never on `/validatebatch`. It only takes effect with `domain_info: Some(true)` and can add up to about 30 seconds; keep the HTTP timeout at 60 seconds or more (the default is 120).
+- `ZBValidation::domain_detected_services` (`Option<DomainDetectedServices>`, `None` when the API sends null or omits it): `integrations` and `services`, each a list of `DetectedService` (`name`, `key`, `category`).
+
+### Fixed
+
+- The documented values of `domain_website_exists` and `domain_registrant_company_name`: `"true"`, `"false"`, `"unchecked"` and `"not_found"` (the docs said `"True"`, `"False"` and "Registrant info not found").
+
+### Breaking
+
+- `ZBValidateOptions` is now `#[non_exhaustive]` (with the new `await_domain_info` field), so a struct literal, including `..Default::default()`, no longer compiles outside the crate. Build it with `let mut options = ZBValidateOptions::default();` and assign the fields.
+
 ## [4.1.0] - 2026-11-16
 
 ### Added

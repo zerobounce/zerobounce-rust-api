@@ -58,6 +58,7 @@ impl ZeroBounce {
         let activity_param;
         let verify_param;
         let domain_info_param;
+        let await_param;
         let greylist_param;
 
         if !ip_address.is_empty() {
@@ -79,6 +80,10 @@ impl ZeroBounce {
             domain_info_param = if domain_info { "true" } else { "false" };
             query_args.insert("domain_info", domain_info_param);
         }
+        if let Some(await_domain_info) = options.await_domain_info {
+            await_param = if await_domain_info { "true" } else { "false" };
+            query_args.insert("await", await_param);
+        }
         if let Some(greylist_processing) = options.greylist_processing {
             greylist_param = if greylist_processing { "true" } else { "false" };
             query_args.insert("greylist_processing", greylist_param);
@@ -93,6 +98,7 @@ impl ZeroBounce {
             let activity_param;
             let verify_param;
             let domain_info_param;
+            let await_param;
             let greylist_param;
             if !ip_address.is_empty() {
                 form_args.insert("ip_address", ip_address);
@@ -112,6 +118,10 @@ impl ZeroBounce {
             if let Some(domain_info) = options.domain_info {
                 domain_info_param = if domain_info { "true" } else { "false" };
                 form_args.insert("domain_info", domain_info_param);
+            }
+            if let Some(await_domain_info) = options.await_domain_info {
+                await_param = if await_domain_info { "true" } else { "false" };
+                form_args.insert("await", await_param);
             }
             if let Some(greylist_processing) = options.greylist_processing {
                 greylist_param = if greylist_processing { "true" } else { "false" };

@@ -200,11 +200,9 @@ fn validation_free() {
     check("validate_email works over POST as well as GET", || -> Result<(), String> {
         // No billable add-on here: activity_data, verify_plus and domain_info
         // are charged even on a sandbox address, so they live in the SPEND tier.
-        let options = ZBValidateOptions {
-            timeout: Some(30),
-            use_post: true,
-            ..Default::default()
-        };
+        let mut options = ZBValidateOptions::default();
+        options.timeout = Some(30);
+        options.use_post = true;
         zb.validate_email_with_options(SANDBOX, "", &options)
             .map_err(|e| e.to_string())?;
         Ok(())
@@ -213,10 +211,8 @@ fn validation_free() {
     check("LIVE: validate_batch accepts timeout as a string", || -> Result<(), String> {
         // Sent as a JSON number the API rejects the whole batch with the
         // account-level "Invalid API Key or your account ran out of credits".
-        let options = ZBValidateOptions {
-            timeout: Some(30),
-            ..Default::default()
-        };
+        let mut options = ZBValidateOptions::default();
+        options.timeout = Some(30);
         let response = zb
             .batch_validate_with_options(vec![(SANDBOX.to_string(), String::new())], &options)
             .map_err(|e| e.to_string())?;
@@ -388,15 +384,15 @@ fn validation_spend() {
     check("validate_email accepts every documented option", || -> Result<(), String> {
         // LIVE: activity_data, verify_plus and domain_info are billable add-ons
         // and are charged even for a sandbox address, so this is not free.
-        let options = ZBValidateOptions {
-            timeout: Some(30),
-            activity_data: Some(true),
-            verify_plus: Some(true),
-            domain_info: Some(true),
-            greylist_processing: Some(true),
-            callback_url: Some(CALLBACK.to_string()),
-            use_post: false,
-        };
+        let mut options = ZBValidateOptions::default();
+        options.timeout = Some(30);
+        options.activity_data = Some(true);
+        options.verify_plus = Some(true);
+        options.domain_info = Some(true);
+        options.await_domain_info = Some(true);
+        options.greylist_processing = Some(true);
+        options.callback_url = Some(CALLBACK.to_string());
+        options.use_post = false;
         zb.validate_email_with_options(SANDBOX, "", &options)
             .map_err(|e| e.to_string())?;
         Ok(())

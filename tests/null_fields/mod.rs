@@ -216,7 +216,9 @@ fn null_in_every_response_field_reads_as_empty() {
     use zero_bounce::api::priority3::S3ListFileEntry;
     use zero_bounce::utility::structures::bulk::{ZBFileFeedback, ZBFileStatus};
     use zero_bounce::utility::structures::generic::{DomainFormats, ScoreEmailResponse};
-    use zero_bounce::utility::structures::validation::{ZBBatchError, ZBBatchValidation, ZBValidation};
+    use zero_bounce::utility::structures::validation::{
+        DetectedService, DomainDetectedServices, ZBBatchError, ZBBatchValidation, ZBValidation,
+    };
     use zero_bounce::utility::structures::{
         ActivityData, ApiUsage, DomainSearchResponseV2, FindEmailResponse, FindEmailResponseV2,
     };
@@ -233,8 +235,11 @@ fn null_in_every_response_field_reads_as_empty() {
         "catchall_domain": false, "mx_record": "x", "mx_found": "true", "firstname": "x",
         "lastname": "x", "gender": "x", "country": "x", "region": "x", "city": "x",
         "zipcode": "x", "domain_website_exists": "x", "domain_registrant_company_name": "x",
+        "domain_detected_services": {"integrations": [], "services": []},
         "Message": "x", "processed_at": "2023-03-23 12:30:28.003"
     }), &["address", "status"]);
+    sweep_struct::<DomainDetectedServices>(validation, "DomainDetectedServices", json!({"integrations": [], "services": []}), &[]);
+    sweep_struct::<DetectedService>(validation, "DetectedService", json!({"name": "x", "key": "x", "category": "x"}), &[]);
     sweep_struct::<ZBBatchError>(validation, "ZBBatchError", json!({"error": "x", "email_address": "x"}), &[]);
     sweep_struct::<ZBBatchValidation>(validation, "ZBBatchValidation", json!({"email_batch": [], "errors": []}), &[]);
 

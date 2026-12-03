@@ -5,6 +5,28 @@ use crate::utility::structures::custom_deserialize::{deserialize_naive_date, nul
 use crate::utility::structures::validate_enums::{ZBValidateStatus, ZBValidateSubStatus};
 
 
+/// One service or integration detected for a domain.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
+pub struct DetectedService {
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub name: String,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub key: String,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub category: String,
+}
+
+/// The `domain_detected_services` object of a validate result.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
+pub struct DomainDetectedServices {
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub integrations: Vec<DetectedService>,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub services: Vec<DetectedService>,
+}
+
 /// One validation result.
 ///
 /// `#[non_exhaustive]`: the API adds response fields over time, and a field
@@ -41,12 +63,15 @@ pub struct ZBValidation {
     pub city: Option<String>,
     pub zipcode: Option<String>,
 
-    /// With `domain_info`: whether the domain has a website ("True", "False" or "unchecked").
+    /// With `domain_info`: whether the domain has a website ("true", "false" or "unchecked").
     pub domain_website_exists: Option<String>,
 
-    /// With `domain_info`: the WHOIS registrant company, "Registrant info not found"
-    /// or "unchecked".
+    /// With `domain_info`: the WHOIS registrant company, "not_found" or "unchecked".
     pub domain_registrant_company_name: Option<String>,
+
+    /// With `domain_info` (and `await_domain_info` for a complete answer): the services and
+    /// integrations detected for the domain. `None` when the API sends none.
+    pub domain_detected_services: Option<DomainDetectedServices>,
 
     /// Set instead of a result while greylist processing is still running; validate
     /// again later to pick it up. The API spells this key "Message".
