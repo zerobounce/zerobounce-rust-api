@@ -17,7 +17,7 @@ Add the crate to `Cargo.toml`:
 
 ```toml
 [dependencies]
-zero-bounce = "4"
+zero-bounce = "5"
 ```
 
 Requires Rust 1.88 or newer (`rust-version = "1.88"`). Upgrading from 2.x? See the
