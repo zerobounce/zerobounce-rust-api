@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-29
+
 ### Added
 
 - `ZeroBounce::get_activity_data_with_text(email)`: the `ActivityData` and the activity day count as the API sent it, such as `"180"` or `"365+"`.
@@ -233,7 +235,8 @@ No library code changes from 2.1.2; only the crate version changed.
 
 - Initial client for validation, credits, activity, and bulk file calls.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-rust-api/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-rust-api/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.1.0...v5.0.0
 [4.1.0]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.0.1...v4.1.0
 [4.0.1]: https://github.com/zerobounce/zerobounce-rust-api/compare/v4.0.0...v4.0.1
