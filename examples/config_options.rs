@@ -4,7 +4,7 @@ use zero_bounce::utility::ZBResult;
 
 fn main() -> ZBResult<()> {
     // Load environment variables from .env file
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
     
     // Get API key from environment variable (standard: ZEROBOUNCE_API_KEY; legacy: ZERO_BOUNCE_API_KEY)
     let api_key = env::var("ZEROBOUNCE_API_KEY")

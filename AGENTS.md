@@ -21,7 +21,7 @@ Guidance for AI coding agents working in this repository.
 
 ```bash
 cargo test --no-fail-fast
-cargo clippy --all-targets
+cargo clippy --all-targets -- -D warnings
 cargo audit            # check dependencies against the advisory database
 ```
 
@@ -39,7 +39,7 @@ ZEROBOUNCE_LIVE_CHANGES=1 cargo test --features live --test live_api -- --nocapt
 Keys come from the environment only. Never write one into a file, a commit, a
 log, a fixture or a message.
 
-`cargo test` compiles the crate and the integration tests. That is the typecheck. CI (`.github/workflows/sdk_ci.yml`) runs `cargo clippy --all-targets` and `cargo test --no-fail-fast`. Clippy is not denied: existing tests use `assert_eq!` on booleans, and `cargo fmt --check` does not pass on the examples. Do not reformat files you did not change.
+`cargo test` compiles the crate and the integration tests. That is the typecheck. CI (`.github/workflows/sdk_ci.yml`) runs `cargo clippy --all-targets -- -D warnings`, `cargo test --no-fail-fast`, `cargo doc --no-deps` and `cargo package`, so a Clippy warning fails the build. `cargo fmt --check` does not pass on the examples. Do not reformat files you did not change.
 
 ## Conventions
 

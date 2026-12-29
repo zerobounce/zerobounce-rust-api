@@ -36,4 +36,4 @@ required-features = ["live"]
 [dev-dependencies]
 # Without its default features: they pull in parking_lot 0.13, which needs Rust 1.95.
 mockito = { version = "1.0.2", default-features = false }
-dotenv = "0.15"
+dotenvy = "0.15"
