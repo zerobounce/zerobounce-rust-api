@@ -2127,6 +2127,7 @@ fn sweep_every_request_method(
     sweep!("get_api_usage", zb.get_api_usage(day, day));
     sweep!("get_api_usage_overall", zb.get_api_usage_overall());
     sweep!("get_activity_data", zb.get_activity_data("a@example.com"));
+    sweep!("get_activity_data_with_text", zb.get_activity_data_with_text("a@example.com"));
     sweep!("score_email", zb.score_email("a@example.com"));
     sweep!("score_email_post", zb.score_email_post("a@example.com"));
     sweep!("validate_email", zb.validate_email("a@example.com"));

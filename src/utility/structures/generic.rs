@@ -103,8 +103,16 @@ pub struct ActivityData {
     #[serde(deserialize_with = "null_as_default")]
     pub found: bool,
 
+    /// The day count. The API caps it and answers `"365+"`, which is 365 here;
+    /// `ZeroBounce::get_activity_data_with_text` also returns the API's own text.
     #[serde(deserialize_with="deserialize_stringified_uint")]
     pub active_in_days: Option<u128>,
+}
+
+/// The `active_in_days` of an activity answer as the API sent it.
+#[derive(Deserialize)]
+pub(crate) struct ActivityDaysText {
+    pub(crate) active_in_days: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -245,6 +253,17 @@ mod tests {
         let activity_data = activity_data_res.unwrap();
         assert!(activity_data.found);
         assert_eq!(activity_data.active_in_days, Some(180));
+    }
+
+    #[test]
+    fn parse_activity_data_with_a_capped_amount() {
+        let parse = |days: &str| {
+            serde_json::from_str::<ActivityData>(&format!(r#"{{"found":true,"active_in_days":"{days}"}}"#))
+        };
+        assert_eq!(parse("365+").unwrap().active_in_days, Some(365));
+        for bad in ["+", "365++", "many", ""] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

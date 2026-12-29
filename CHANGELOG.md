@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ZeroBounce::get_activity_data_with_text(email)`: the `ActivityData` and the activity day count as the API sent it, such as `"180"` or `"365+"`.
+
+### Fixed
+
+- `get_activity_data` returned an error when the API answered `"active_in_days": "365+"`, which it does when it caps the count. `active_in_days` is `Some(365)` for it.
+
 ## [5.0.0] - 2026-12-03
 
 ### Added

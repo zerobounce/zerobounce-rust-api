@@ -503,7 +503,7 @@ if activity.found {
 
 **Returns:** `ActivityData` containing:
 - `found`: Whether activity data was found for the email
-- `active_in_days`: `Option<u128>`, the number of days within which the address was last seen active, as the API reports it; `None` when there is no activity data
+- `active_in_days`: `Option<u128>`, the number of days within which the address was last seen active; `None` when there is no activity data. The API caps the day count and answers `"365+"`: that is `Some(365)`, and `get_activity_data_with_text` also returns the API's text
 
 ## Email Validation Methods
 

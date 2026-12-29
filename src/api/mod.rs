@@ -14,7 +14,7 @@ use crate::utility::structures::generic::{
 };
 use crate::utility::{ZBError, ZBResult, ENDPOINT_EMAIL_FINDER};
 use crate::utility::structures::{ActivityData, ApiUsage};
-use crate::utility::structures::generic::ScoreEmailResponse;
+use crate::utility::structures::generic::{ActivityDaysText, ScoreEmailResponse};
 use crate::utility::{ENDPOINT_ACTIVITY_DATA, ENDPOINT_API_USAGE, ENDPOINT_CREDITS, ENDPOINT_SCORING};
 
 /// Builder for the `find_email_v2` API call.
@@ -172,6 +172,13 @@ impl ZeroBounce {
     }
 
     pub fn get_activity_data(&self, email: &str) -> ZBResult<ActivityData> {
+        Ok(self.get_activity_data_with_text(email)?.0)
+    }
+
+    /// [`get_activity_data`](Self::get_activity_data) together with `active_in_days` as the
+    /// API sent it. The API caps the count, so `"365+"` is `Some(365)` in the data and
+    /// `Some("365+")` here.
+    pub fn get_activity_data_with_text(&self, email: &str) -> ZBResult<(ActivityData, Option<String>)> {
         let query_args = HashMap::from([
             ("email", email),
         ]);
@@ -183,7 +190,8 @@ impl ZeroBounce {
         let activity_data = crate::utility::http_error::parse_unless_message_beside_nulls::<ActivityData>(
             status, &response_content, &["found", "active_in_days"],
         )?;
-        Ok(activity_data)
+        let text = parse_json_body_with_status::<ActivityDaysText>(status, &response_content)?;
+        Ok((activity_data, text.active_in_days))
     }
 
     pub fn score_email(&self, email: &str) -> ZBResult<ScoreEmailResponse> {

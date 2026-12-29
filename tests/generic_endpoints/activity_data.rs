@@ -96,3 +96,22 @@ fn test_activity_data_ok_active() {
     assert!(a_data.found);
     assert_eq!(a_data.active_in_days, Some(180));
 }
+
+#[test]
+fn test_activity_data_capped() {
+    let (mut mock_server, zb_instance) = instantiate();
+
+    // The live API caps the count.
+    let mock = mock_server.mock("GET", endpoint_matcher(ENDPOINT_ACTIVITY_DATA))
+        .with_status(200)
+        .with_header("content-type", CONTENT_TYPE_JSON)
+        .with_body(r#"{"found":true,"active_first_seen":"2022-12-05","active_in_days":"365+"}"#)
+        .expect(2)
+        .create();
+
+    assert_eq!(zb_instance.get_activity_data(EMAIL).unwrap().active_in_days, Some(365));
+    let (data, text) = zb_instance.get_activity_data_with_text(EMAIL).unwrap();
+    assert_eq!(data.active_in_days, Some(365));
+    assert_eq!(text.as_deref(), Some("365+"));
+    mock.assert();
+}

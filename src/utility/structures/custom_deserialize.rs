@@ -69,6 +69,8 @@ where
         .map_err(SerdeError::custom)
 }
 
+/// A day count sent as text. The API caps the count and answers `"365+"`, which reads
+/// as 365.
 pub(crate) fn deserialize_stringified_uint<'de, D>(
     deserializer: D,
 ) -> Result<Option<u128>, D::Error>
@@ -77,12 +79,13 @@ where
 {
     let optional_string: Option<String> = serde::Deserialize::deserialize(deserializer)?;
 
-    if optional_string.is_none() {
+    let Some(string) = optional_string else {
         return Ok(None);
-    }
+    };
 
-    let value: u128 = optional_string
-        .unwrap()
+    let value: u128 = string
+        .strip_suffix('+')
+        .unwrap_or(&string)
         .parse::<u128>()
         .map_err(SerdeError::custom)?;
 
